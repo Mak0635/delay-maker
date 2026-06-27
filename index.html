@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>梅雨の遅延予測＆出発アシスタント ☔</title>
+    <!-- Tailwind CSS for modern responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 梅雨の紫陽花と雨をイメージしたグラデーション背景 */
+        body {
+            background: linear-gradient(135deg, #e8f0fe 0%, #f3e5f5 50%, #e0f2f1 100%);
+            background-attachment: fixed;
+            min-height: 100vh;
+        }
+
+        /* 雨粒が滴るようなアニメーション効果 */
+        .rain-drop {
+            position: absolute;
+            background: linear-gradient(transparent, rgba(255, 255, 255, 0.6));
+            width: 1px;
+            height: 50px;
+            opacity: 0.3;
+            animation: fall linear infinite;
+            pointer-events: none;
+        }
+        @keyframes fall {
+            0% { transform: translateY(-100px); }
+            100% { transform: translateY(100vh); }
+        }
+
+        /* ガラスモーフィズム（半透明）のカード */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.82);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        /* 紫陽花グラデーションボタン */
+        .btn-hydrangea {
+            background: linear-gradient(135deg, #7e57c2 0%, #42a5f5 100%);
+            transition: all 0.3s ease;
+        }
+        .btn-hydrangea:hover {
+            background: linear-gradient(135deg, #673ab7 0%, #1e88e5 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(103, 58, 183, 0.3);
+        }
+
+        /* 揺れる傘のアニメーション */
+        .swaying-umbrella {
+            animation: sway 3s ease-in-out infinite;
+            transform-origin: top center;
+        }
+        @keyframes sway {
+            0%, 100% { transform: rotate(-5deg); }
+            50% { transform: rotate(5deg); }
+        }
+    </style>
+</head>
+<body class="font-sans antialiased text-gray-800 flex items-center justify-center py-10 px-4 relative overflow-x-hidden">
+
+    <!-- 背景の雨エフェクト（JSで動的に生成） -->
+    <div id="rain-container" class="absolute inset-0 overflow-hidden pointer-events-none z-0"></div>
+
+    <div class="glass-card max-w-md w-full rounded-3xl p-6 sm:p-8 shadow-2xl relative z-10 transition-all duration-300">
+        
+        <!-- ヘッダーデザイン -->
+        <div class="text-center mb-6">
+            <div class="inline-flex justify-center items-center space-x-2 text-4xl mb-2 swaying-umbrella">
+                <span>🐌</span>
+                <span>☂️</span>
+                <span>💧</span>
+            </div>
+            <h1 class="text-2xl font-bold text-indigo-900 tracking-wider">梅雨の遅延予測アシスタント</h1>
+            <p class="text-xs text-indigo-600 mt-1">ジメジメな朝も、スマートにスマートに出発！</p>
+        </div>
+
+        <!-- フォーム入力エリア -->
+        <div class="space-y-4">
+            <!-- 1. 路線選択 -->
+            <div>
+                <label for="line-select" class="block text-sm font-semibold text-gray-700 mb-1">🚇 利用する路線</label>
+                <select id="line-select" class="w-full bg-white/90 border border-indigo-200 rounded-xl px-4 py-3 text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-400 transition">
+                    <option value="" disabled selected>路線を選択してください</option>
+                    <option value="tobu_tojo">東武東上線</option>
+                    <option value="yurakucho">有楽町線</option>
+                    <option value="namboku">南北線</option>
+                    <option value="saikyo">埼京線</option>
+                    <option value="chuo">中央線（快速）</option>
+                    <option value="denentoshi">東急田園都市線</option>
+                    <option value="odakyu">小田急線</option>
+                    <option value="keio">京王線</option>
+                    <option value="yamanote">山手線</option>
+                </select>
+            </div>
+
+            <!-- 2. 普段の出発時間 -->
+            <div>
+                <label for="departure-time" class="block text-sm font-semibold text-gray-700 mb-1">⏰ 普段家を出る時間</label>
+                <input type="time" id="departure-time" value="08:00" class="w-full bg-white/90 border border-indigo-200 rounded-xl px-4 py-3 text-gray-800 focus:outline-none focus:ring-2 focus:ring-indigo-400 transition">
+            </div>
+
+            <!-- 3. 今日の雨の強さ -->
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">🌧️ 外の雨の様子</label>
+                <div class="grid grid-cols-3 gap-2">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="weather-level" value="1" checked class="sr-only peer">
+                        <div class="text-center p-2 rounded-xl border border-indigo-100 bg-white/80 peer-checked:bg-indigo-50 peer-checked:border-indigo-500 peer-checked:text-indigo-700 text-sm transition">
+                            <span class="block text-lg">🌂</span>
+                            小雨・曇り
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="weather-level" value="2" class="sr-only peer">
+                        <div class="text-center p-2 rounded-xl border border-indigo-100 bg-white/80 peer-checked:bg-indigo-50 peer-checked:border-indigo-500 peer-checked:text-indigo-700 text-sm transition">
+                            <span class="block text-lg">🌧️</span>
+                            本降り
+                        </div>
+                    </label>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="weather-level" value="3" class="sr-only peer">
+                        <div class="text-center p-2 rounded-xl border border-indigo-100 bg-white/80 peer-checked:bg-indigo-50 peer-checked:border-indigo-500 peer-checked:text-indigo-700 text-sm transition">
+                            <span class="block text-lg">⛈️</span>
+                            どしゃ降り
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- 計算実行ボタン -->
+            <button onclick="calculateDelay()" class="w-full btn-hydrangea text-white font-bold py-3 px-4 rounded-xl shadow-md transform active:scale-95 transition mt-2">
+                最適な出発時間を計算する
+            </button>
+        </div>
+
+        <!-- 計算結果表示エリア -->
+        <div id="result-box" class="hidden mt-6 p-5 rounded-2xl bg-gradient-to-br from-indigo-50 to-blue-50 border border-indigo-100 shadow-inner">
+            <h3 class="font-bold text-indigo-900 text-center mb-3 text-lg">🔮 今日の遅延予測と出発プラン</h3>
+            
+            <div class="space-y-2 text-sm text-gray-700">
+                <div class="flex justify-between border-b border-indigo-100/50 pb-1">
+                    <span>選択路線:</span>
+                    <span id="res-line-name" class="font-semibold text-gray-900">--</span>
+                </div>
+                <div class="flex justify-between border-b border-indigo-100/50 pb-1">
+                    <span>梅雨時の平均遅延確率:</span>
+                    <span class="font-semibold text-indigo-600"><span id="res-prob">--</span>%</span>
+                </div>
+                <div class="flex justify-between border-b border-indigo-100/50 pb-1">
+                    <span>想定される追加時間:</span>
+                    <span class="font-semibold text-indigo-600"><span id="res-delay-time">--</span>分</span>
+                </div>
+            </div>
+
+            <!-- 最適な出発推奨時間 -->
+            <div class="mt-4 p-3 bg-white/90 rounded-xl border border-indigo-200 text-center">
+                <p class="text-xs text-gray-500">推奨する出発時間</p>
+                <p id="res-target-time" class="text-3xl font-black text-rose-600 my-1">--:--</p>
+                <p class="text-xs text-gray-600 font-medium">
+                    (いつもより <span id="res-diff" class="font-bold text-rose-600">--</span> 分早めの出発をおすすめします)
+                </p>
+            </div>
+        </div>
+
+        <!-- 出発ボタン（お出かけ前の忘れ物チェック起動） -->
+        <div class="mt-8 border-t border-indigo-100 pt-6">
+            <button onclick="openUmbrellaModal()" class="w-full bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition transform hover:-translate-y-0.5 active:translate-y-0 text-center block">
+                🚪 行ってきます！ (傘チェック)
+            </button>
+        </div>
+
+    </div>
+
+    <!-- 忘れ物防止 ＆ 傘リマインダーモーダル -->
+    <div id="umbrella-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm transition-all duration-300">
+        <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-sm w-full shadow-2xl text-center transform scale-95 transition-all">
+            <div class="text-6xl swaying-umbrella mb-4 inline-block">☔</div>
+            <h2 class="text-2xl font-bold text-indigo-950 mb-2">行ってらっしゃい！</h2>
+            <p class="text-gray-600 text-sm mb-6 leading-relaxed">
+                お出かけですね！家を出る前に、傘を忘れていないか最後に確認してくださいね。
+            </p>
+
+            <!-- 持ち物チェックリスト（ゲーム性をもたせて楽しく） -->
+            <div class="text-left bg-indigo-50/50 p-4 rounded-2xl mb-6 space-y-3 border border-indigo-100">
+                <p class="text-xs font-bold text-indigo-500 uppercase tracking-wider mb-1">お出かけ前最終チェック</p>
+                <label class="flex items-center space-x-3 cursor-pointer">
+                    <input type="checkbox" onchange="checkAllItems()" class="item-checkbox h-5 w-5 rounded text-indigo-600 focus:ring-indigo-400 border-indigo-300">
+                    <span class="text-sm font-medium text-gray-700 select-none">☂️ 傘（忘れていませんか？）</span>
+                </label>
+                <label class="flex items-center space-x-3 cursor-pointer">
+                    <input type="checkbox" onchange="checkAllItems()" class="item-checkbox h-5 w-5 rounded text-indigo-600 focus:ring-indigo-400 border-indigo-300">
+                    <span class="text-sm font-medium text-gray-700 select-none">📱 スマートフォン</span>
+                </label>
+                <label class="flex items-center space-x-3 cursor-pointer">
+                    <input type="checkbox" onchange="checkAllItems()" class="item-checkbox h-5 w-5 rounded text-indigo-600 focus:ring-indigo-400 border-indigo-300">
+                    <span class="text-sm font-medium text-gray-700 select-none">🔑 カギ・財布</span>
+                </label>
+            </div>
+
+            <!-- モーダルを閉じるボタン -->
+            <button id="ok-btn" onclick="closeUmbrellaModal()" class="w-full bg-indigo-200 text-indigo-800 font-bold py-3 px-4 rounded-xl cursor-not-allowed transition" disabled>
+                すべてチェックして出発！
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 背景の雨のアニメーションを動的に生成
+        const rainContainer = document.getElementById('rain-container');
+        for (let i = 0; i < 30; i++) {
+            const drop = document.createElement('div');
+            drop.classList.add('rain-drop');
+            drop.style.left = `${Math.random() * 100}%`;
+            drop.style.animationDuration = `${0.5 + Math.random() * 1.5}s`;
+            drop.style.animationDelay = `${Math.random() * 2}s`;
+            rainContainer.appendChild(drop);
+        }
+
+        // 各路線の遅延データ（梅雨時の遅延確率 ＆ 平均遅延時間）
+        const delayData = {
+            "tobu_tojo": { name: "東武東上線", probability: 40, delay: 15 },
+            "yurakucho": { name: "有楽町線", probability: 25, delay: 10 },
+            "namboku": { name: "南北線", probability: 15, delay: 5 },
+            "saikyo": { name: "埼京線", probability: 45, delay: 15 },
+            "chuo": { name: "中央線（快速）", probability: 40, delay: 12 },
+            "denentoshi": { name: "東急田園都市線", probability: 35, delay: 15 },
+            "odakyu": { name: "小田急線", probability: 30, delay: 10 },
+            "keio": { name: "京王線", probability: 25, delay: 10 },
+            "yamanote": { name: "山手線", probability: 15, delay: 5 }
+        };
+
+        // 遅延および出発時間の計算
+        function calculateDelay() {
+            const select = document.getElementById('line-select');
+            const selectedValue = select.value;
+            const originalTimeVal = document.getElementById('departure-time').value;
+
+            if (!selectedValue) {
+                alert("路線を選択してください！");
+                return;
+            }
+
+            const data = delayData[selectedValue];
+            
+            // 雨のレベルに応じた追加の遅延補正 (1: 小雨/曇り +0分, 2: 本降り +5分, 3: 大雨 +10分)
+            const weatherLevel = parseInt(document.querySelector('input[name="weather-level"]:checked').value);
+            let weatherPenalty = 0;
+            if (weatherLevel === 2) weatherPenalty = 5;
+            if (weatherLevel === 3) weatherPenalty = 10;
+
+            // 総追加推奨時間
+            const totalDelay = data.delay + weatherPenalty;
+
+            // 元の出発時間から総追加時間を引いて、推奨時間を計算
+            const [hours, minutes] = originalTimeVal.split(':').map(Number);
+            let originalMinutes = hours * 60 + minutes;
+            let targetMinutes = originalMinutes - totalDelay;
+
+            // 24時間をまたぐ処理
+            if (targetMinutes < 0) {
+                targetMinutes += 24 * 60;
+            }
+
+            const targetHours = Math.floor(targetMinutes / 60);
+            const targetMins = targetMinutes % 60;
+            const formattedTargetTime = `${String(targetHours).padStart(2, '0')}:${String(targetMins).padStart(2, '0')}`;
+
+            // 結果を画面に表示
+            document.getElementById('res-line-name').innerText = data.name;
+            document.getElementById('res-prob').innerText = data.probability;
+            document.getElementById('res-delay-time').innerText = totalDelay;
+            document.getElementById('res-target-time').innerText = formattedTargetTime;
+            document.getElementById('res-diff').innerText = totalDelay;
+
+            // 結果ボックスのアニメーション表示
+            const resultBox = document.getElementById('result-box');
+            resultBox.classList.remove('hidden');
+            resultBox.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // モーダル制御
+        function openUmbrellaModal() {
+            const modal = document.getElementById('umbrella-modal');
+            modal.classList.remove('hidden');
+            // チェックリスト初期化
+            const checkboxes = document.querySelectorAll('.item-checkbox');
+            checkboxes.forEach(cb => cb.checked = false);
+            checkAllItems(); // ボタン状態リセット
+        }
+
+        function closeUmbrellaModal() {
+            const modal = document.getElementById('umbrella-modal');
+            modal.classList.add('hidden');
+        }
+
+        // チェックリストが全てチェックされているか確認し、ボタンを有効化する
+        function checkAllItems() {
+            const checkboxes = document.querySelectorAll('.item-checkbox');
+            const okBtn = document.getElementById('ok-btn');
+            const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+
+            if (allChecked) {
+                okBtn.disabled = false;
+                okBtn.classList.remove('bg-indigo-200', 'text-indigo-800', 'cursor-not-allowed');
+                okBtn.classList.add('bg-indigo-600', 'hover:bg-indigo-700', 'text-white', 'active:scale-95');
+            } else {
+                okBtn.disabled = true;
+                okBtn.classList.add('bg-indigo-200', 'text-indigo-800', 'cursor-not-allowed');
+                okBtn.classList.remove('bg-indigo-600', 'hover:bg-indigo-700', 'text-white', 'active:scale-95');
+            }
+        }
+
+        // ブラウザ閉じ警告（保険として設定）
+        window.addEventListener('beforeunload', function (e) {
+            e.preventDefault();
+            e.returnValue = '';
+        });
+    </script>
+</body>
+</html>
